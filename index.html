@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Speeding Tickets - All Data</title>
+
+  <!-- Bootstrap 3 (matches the class examples in the notes) -->
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.5/css/bootstrap.min.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.3/jquery.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.5/js/bootstrap.min.js"></script>
+
+  <!-- Vue.js (Vue 3) -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+  <style>
+    body { padding-top: 10px; }
+    .page-title { margin: 10px 0 15px; }
+    .small-muted { color: #777; }
+    .table > thead > tr > th { white-space: nowrap; }
+  </style>
+</head>
+
+<body>
+<div class="container" id="ticketApp">
+
+  <!-- NAV BAR -->
+  <nav class="navbar navbar-inverse">
+    <div class="container-fluid">
+      <div class="navbar-header">
+        <a class="navbar-brand" href="index.html">Tickets</a>
+      </div>
+      <ul class="nav navbar-nav">
+        <li class="active"><a href="index.html">All Tickets</a></li>
+        <li><a href="25over.html">25mph or more over</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <h2 class="page-title">All Traffic Ticket Records</h2>
+  <p class="small-muted">
+    This page loads <code>tickets1.json</code> and displays every record.
+  </p>
+
+  <div class="alert alert-info" v-if="loading">
+    Loading tickets...
+  </div>
+
+  <div class="alert alert-danger" v-if="error">
+    {{ error }}
+  </div>
+
+  <div v-if="!loading && !error">
+    <p><strong>Total records:</strong> {{ tickets.length }}</p>
+
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered table-condensed">
+        <thead>
+          <tr>
+            <th>TID</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Age</th>
+            <th>Sex</th>
+            <th>Posted</th>
+            <th>Actual</th>
+            <th>Over</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in tickets" :key="t.tid">
+            <td>{{ t.tid }}</td>
+            <td>{{ t.stop_date }}</td>
+            <td>{{ t.stop_time }}</td>
+            <td>{{ t.age }}</td>
+            <td>{{ t.violator_sex }}</td>
+            <td>{{ t.posted_speed }}</td>
+            <td>{{ t.actual_speed }}</td>
+            <td>{{ overBy(t) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const { createApp } = Vue;
+
+  createApp({
+    data() {
+      return {
+        tickets: [],
+        loading: true,
+        error: ""
+      };
+    },
+    methods: {
+      overBy(t) {
+        // Make sure we handle numbers stored as strings (just in case)
+        const actual = Number(t.actual_speed);
+        const posted = Number(t.posted_speed);
+        return (isNaN(actual) || isNaN(posted)) ? "" : (actual - posted);
+      },
+      async getData() {
+        try {
+          const response = await fetch("tickets1.json", { cache: "no-store" });
+          if (!response.ok) throw new Error("Could not load tickets1.json (HTTP " + response.status + ")");
+          this.tickets = await response.json();
+        } catch (e) {
+          this.error = "Error loading data: " + (e && e.message ? e.message : e);
+        } finally {
+          this.loading = false;
+        }
+      }
+    },
+    mounted() {
+      this.getData();
+    }
+  }).mount("#ticketApp");
+</script>
+</body>
+</html>
